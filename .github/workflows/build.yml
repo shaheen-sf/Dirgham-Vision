@@ -1,0 +1,39 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Prepare project
+        run: |
+          unzip -o dirgham.zip -d src
+          flutter create --platforms=android --org com.shaheen --project-name dirgham app
+          cd app
+          cp ../src/main.dart lib/main.dart
+          cp ../src/MainActivity.kt android/app/src/main/kotlin/com/shaheen/dirgham/MainActivity.kt
+          rm -rf test
+          python3 ../src/patch.py
+          mkdir -p android/app/src/main/assets
+          curl -fL -o android/app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+          flutter pub add fluid_glass
+      - name: Build
+        run: |
+          cd app
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk ../dirgham.apk
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" dirgham.apk --title "Dirgham ${{ github.run_number }}" --notes "تطوير شاهين"
