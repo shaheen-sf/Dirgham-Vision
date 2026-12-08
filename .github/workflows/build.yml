@@ -18,7 +18,7 @@ jobs:
           channel: stable
       - name: Prepare project
         run: |
-          unzip -o dirgham.zip -d src
+          unzip -o "$(ls dirgham-v*.zip | sort -V | tail -n 1)" -d src
           flutter create --platforms=android --org com.shaheen --project-name dirgham app
           cd app
           cp ../src/main.dart lib/main.dart
